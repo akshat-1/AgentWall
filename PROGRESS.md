@@ -299,3 +299,11 @@ Runtime is **1.8 s** against the 5-minute budget.
 Full suite: 402 passed, 1 skipped (the opt-in full benchmark); pyflakes clean. Version bumped to 1.0.0.
 
 **Not verified:** macOS (Seatbelt runtime, Keychain), the dashboard in browsers other than Chrome (it uses only standard DOM and `fetch`).
+
+## CI on macOS and Windows (2026-12-10) ✅
+GitHub Actions run 48400638660: all jobs pass.
+- Linux py3.11/3.12: 403 passed, 1 skipped. macOS py3.12 (arm64, first real Seatbelt run): 385 passed, 15 skipped (bwrap/Landlock-only).
+- Wheel and sdist build, install and CLI smoke test on Linux, macOS and Windows. Windows: 311 portable unit tests pass, 40 POSIX-only tests skipped.
+- macOS bugs found and fixed: teardown stalled 5 s (`ps` listed itself as a live child); setsid and double-forked daemons escaped `kill`/teardown via launchd (now also found by their `AGENTWALL_SESSION` env tag); `HTTPServer` reverse-DNS on bind stalled the dashboard and benchmark ~30 s.
+- Windows: only `ci-check` and `verify-receipt` run natively; other commands point to WSL2.
+- Known macOS gap (documented): an absolute `/bin/sh` bypasses the shim; Seatbelt still confines it.
