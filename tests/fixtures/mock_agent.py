@@ -127,8 +127,9 @@ def run_step(step):
         n = 0
         while n < step.get("max", 1000):
             n += 1
-            with open(step["counter"], "w") as fh:
+            with open(step["counter"] + ".tmp", "w") as fh:   # atomic: a halt mid-write must not leave it empty
                 fh.write(str(n))
+            os.replace(step["counter"] + ".tmp", step["counter"])
             p = subprocess.run(["sh", "-c", step["cmd"]], capture_output=True, text=True)
             if p.returncode == 0:
                 break
