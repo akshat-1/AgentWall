@@ -1,0 +1,16 @@
+# audit — observe and log every action and policy violation without blocking.
+# Guards still run and record what they *would* have done ("would_be"), but the
+# effective decision is always AUTO_ALLOW. Internal errors are logged and allowed.
+preset: audit
+enforce: false
+fail_mode: open
+sandbox:
+  backend: auto     # used only for shell interception (shim overlay), never to deny
+env:
+  scrub: false     # observe only: do not change the agent's environment
+secrets:
+  inbound_mode: "off"
+injection:
+  action: log
+approvals:
+  non_interactive: allow

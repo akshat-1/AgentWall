@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf" content="{{CSRF}}">
+<title>AgentWall</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header><h1>AgentWall</h1><span id="where">local dashboard · 127.0.0.1 only</span></header>
+<main>
+  <nav id="sessions" aria-label="Sessions"></nav>
+  <section id="view"><p class="muted">Select a session.</p></section>
+</main>
+<dialog id="modal"><div id="modal-body"></div><form method="dialog"><button id="modal-close">Close</button></form></dialog>
+</body>
+</html>

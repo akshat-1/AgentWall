@@ -1,0 +1,20 @@
+# balanced — default developer mode.
+# Auto-allow safe in-workspace work, prompt on medium risk, auto-block
+# high-risk paths, secret exfiltration and SSRF.
+preset: balanced
+enforce: true
+fail_mode: closed
+filesystem:
+  protected_write_action: prompt
+  outside_write_action: prompt
+  outside_read_action: allow
+network:
+  unlisted_action: prompt
+shell:
+  mutation_action: allow
+mcp:
+  first_use: auto
+  on_change: prompt
+  call_action: allow
+injection:
+  action: sanitize

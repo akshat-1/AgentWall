@@ -1,0 +1,17 @@
+# GitHub Actions: fail pull requests that weaken the repo's AgentWall policy.
+# Copy to .github/workflows/agentwall-policy.yml
+name: agentwall policy
+on:
+  pull_request:
+    paths: [".agentwall.yaml", ".agentwall/**", "policy/**"]
+jobs:
+  ci-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pipx install agentwall   # or: pip install git+https://…/agentwall
+      # Annotates offending lines in the PR. --baseline: never looser than the team pack;
+      # --require: the repo must keep extending it.
+      - run: agentwall ci-check --format github --require ./policy/team.yaml --baseline ./policy/team.yaml

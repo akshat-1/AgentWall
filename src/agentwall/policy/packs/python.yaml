@@ -1,0 +1,10 @@
+# Python projects: package indexes and the usual caches.
+network:
+  allow_domains+:
+    - pypi.org
+    - files.pythonhosted.org
+env:
+  allow+:
+    - VIRTUAL_ENV
+    - PIP_INDEX_URL
+    - UV_*

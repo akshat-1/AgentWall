@@ -1,0 +1,6 @@
+# No network except the agent's own model API (which adapters allow separately).
+# Use with:  extends: [offline]
+network:
+  allow_domains: []
+  unlisted_action: block
+  allow_local: []

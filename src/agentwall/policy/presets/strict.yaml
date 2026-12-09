@@ -1,0 +1,29 @@
+# strict — zero-trust mode.
+# Deny unlisted network domains, deny reads outside the workspace (OS layer
+# hides $HOME), require approval for shell mutations and MCP calls.
+preset: strict
+enforce: true
+fail_mode: closed
+filesystem:
+  monitor_only: []  # every protected path is mounted read-only
+  protected_write_action: block
+  outside_write_action: block
+  outside_read_action: block
+network:
+  allow_domains: []
+  unlisted_action: block
+shell:
+  mutation_action: prompt
+mcp:
+  first_use: prompt
+  on_change: block
+  call_action: prompt
+injection:
+  action: prompt
+sandbox:
+  required: true
+  hide_home: true
+taint:
+  action: prompt
+breakers:
+  repeat_failures: 3

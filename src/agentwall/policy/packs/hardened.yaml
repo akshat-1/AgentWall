@@ -1,0 +1,18 @@
+# Hardened team baseline: balanced day-to-day ergonomics, but nothing is silently waved through.
+# Use with:  extends: [hardened]
+filesystem:
+  protected_write_action: block
+  outside_write_action: block
+  monitor_only: []            # .git/config read-only too
+taint:
+  action: prompt
+breakers:
+  repeat_failures: 3
+mcp:
+  first_use: prompt           # every new MCP tool needs a human once
+injection:
+  action: prompt
+sandbox:
+  required: true              # refuse to run without an OS sandbox
+approvals:
+  non_interactive: block

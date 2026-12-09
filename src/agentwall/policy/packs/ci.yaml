@@ -1,0 +1,10 @@
+# Headless / CI runs: no prompts can be answered, so anything that would prompt is blocked,
+# and the run refuses to start without an OS sandbox.
+# Use with:  extends: [ci]
+approvals:
+  non_interactive: block
+  timeout_s: 1
+sandbox:
+  required: true
+receipts:
+  auto: true
