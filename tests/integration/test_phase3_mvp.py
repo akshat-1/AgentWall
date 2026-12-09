@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from conftest import MOCK_AGENT, PY, mcp_messages
-from test_tty import _read_until
+from test_tty import _read_until, _wait_pty_child
 
 
 # ------------------------------------------------------------------ (1) rug pull
@@ -92,7 +92,8 @@ def test_single_prompt_then_session_scope(aw):
         os.write(fd, b"s")
         out += _read_until(fd, b"session ended", 60)
     finally:
-        _, status = os.waitpid(pid, 0)
+        status, tail = _wait_pty_child(pid, fd)
+        out += tail
         srv.shutdown()
     assert os.waitstatus_to_exitcode(status) == 0, out
     assert out.count(b"approval needed") == 1, out

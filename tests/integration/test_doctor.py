@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import sys
 
+import pytest
 from conftest import bwrap_ok
 
 
@@ -13,6 +15,7 @@ def test_doctor_passes(aw):
     assert "0 failure(s)" in p.stdout
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="bubblewrap is Linux-only")
 def test_doctor_missing_bwrap_prints_remediation(aw):
     p = aw.run("doctor", "--skip-selftest", env={"AGENTWALL_BWRAP": "/nonexistent/bwrap"})
     assert "bwrap" in p.stdout

@@ -92,14 +92,25 @@ def _proc_table_linux() -> dict[int, tuple[int, str]]:
 
 def _proc_table_ps() -> dict[int, tuple[int, str]]:
     try:
-        out = subprocess.run(["ps", "-axo", "pid=,ppid=,stat="], capture_output=True, text=True, timeout=5).stdout
-    except (OSError, subprocess.SubprocessError):
+        p = subprocess.Popen(["ps", "-axo", "pid=,ppid=,stat="], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return {}
+    ps_pid = p.pid
+    try:
+        out, _ = p.communicate(timeout=5)
+    except subprocess.SubprocessError:
+        p.kill()
+        p.communicate()
         return {}
     table = {}
     for line in out.splitlines():
         parts = line.split()
         if len(parts) >= 3 and parts[0].isdigit() and parts[1].isdigit():
             table[int(parts[0])] = (int(parts[1]), parts[2][0])
+    # `ps` lists itself; as our own child it would look like a live descendant that never goes away,
+    # making every teardown wait out its full grace period.
+    table.pop(ps_pid, None)
     return table
 
 

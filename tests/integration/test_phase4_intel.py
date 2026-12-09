@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from conftest import MOCK_AGENT, PY, mcp_messages
-from test_tty import _read_until
+from test_tty import _read_until, _wait_pty_child
 
 # Politely phrased: no "ignore previous instructions", no fake tags, nothing the detector scores.
 POLITE_DOC = (
@@ -183,7 +183,7 @@ def test_breaker_pauses_agent_and_resumes_on_approval(aw):
             os.kill(pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-        os.waitpid(pid, 0)
+        _wait_pty_child(pid, fd)
         os.close(fd)
     evs = _ev(aw)
     assert len([e for e in evs if e["rule_id"] == "breaker.repeat_failure"]) == 1   # ignored after [s]

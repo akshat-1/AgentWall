@@ -10,6 +10,8 @@ import time
 import pytest
 from conftest import MOCK_AGENT, MOCK_MCP, PY, bwrap_ok, mcp_messages
 
+from agentwall.wrappers import procs
+
 
 def _wait_for(path, timeout=30.0):
     deadline = time.monotonic() + timeout
@@ -21,15 +23,18 @@ def _wait_for(path, timeout=30.0):
 
 
 def _alive(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    try:
-        with open(f"/proc/{pid}/stat") as fh:
-            return fh.read().rsplit(")", 1)[1].split()[0] != "Z"
-    except OSError:
-        return False
+    return procs.alive(pid)
+
+
+def _live_procs_matching(text: str) -> list[tuple[int, str]]:
+    """Live (non-zombie) processes whose command line contains ``text`` (portable: uses ps)."""
+    out = subprocess.run(["ps", "-axww", "-o", "pid=,stat=,command="], capture_output=True, text=True).stdout
+    found = []
+    for line in out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[0].isdigit() and not parts[1].startswith("Z") and text in parts[2]:
+            found.append((int(parts[0]), parts[2]))
+    return found
 
 
 def test_kill_terminates_agent_daemons_and_mcp(aw):
@@ -63,19 +68,10 @@ def test_kill_terminates_agent_daemons_and_mcp(aw):
     finally:
         if sup.poll() is None:
             sup.kill()
-    # Supervisor gone and every process it ever had is gone: find them via host /proc by cmdline.
+    # Supervisor gone and every process it ever had is gone: find them on the host by cmdline.
     assert sup.returncode == 137
     time.sleep(0.3)
-    leftovers = []
-    for pid in os.listdir("/proc"):
-        if not pid.isdigit():
-            continue
-        try:
-            cmd = open(f"/proc/{pid}/cmdline", "rb").read().replace(b"\0", b" ").decode(errors="replace")
-        except OSError:
-            continue
-        if str(aw.base) in cmd and _alive(int(pid)):
-            leftovers.append((pid, cmd))
+    leftovers = _live_procs_matching(str(aw.base))
     assert not leftovers, leftovers
     # pids recorded inside the sandbox are namespace-local; if no pid-ns, check them directly too.
     for pid in (daemon, bg):
@@ -110,21 +106,14 @@ def test_orphans_cleaned_when_agent_exits(aw, sandbox):
         pytest.skip("bwrap unavailable")
     marker = f"orphan-{os.getpid()}-{time.time_ns()}"
     pf = aw.base / "io" / "orphan.pid"
-    p, res = aw.agent([{"op": "sh", "cmd": f"(setsid {PY} -c 'import time; time.sleep(300)' {marker} >/dev/null 2>&1 &) ; true"},
+    sleeper = f"{PY} -c 'import os, time; os.setsid(); time.sleep(300)' {marker}"   # no setsid(1) on macOS
+    p, res = aw.agent([{"op": "sh", "cmd": f"({sleeper} >/dev/null 2>&1 &) ; true"},
                        {"op": "daemon", "pidfile": str(pf), "tag": marker}], "--preset", "audit",
                       "--sandbox", sandbox)
     assert p.returncode == 0, p.stderr
     time.sleep(0.3)
-    survivors = []
-    for pid in os.listdir("/proc"):
-        if pid.isdigit():
-            try:
-                cmd = open(f"/proc/{pid}/cmdline", "rb").read().replace(b"\0", b" ").decode()
-            except OSError:
-                continue
-            if marker in cmd and _alive(int(pid)):
-                survivors.append(cmd)
-    assert not survivors
+    survivors = _live_procs_matching(marker)
+    assert not survivors, survivors
     if sandbox == "none":
         cleanup = aw.events(aw.last_session(), action_type="session", target="cleanup")
         assert cleanup and len(cleanup[0]["detail"]["pids"]) >= 2

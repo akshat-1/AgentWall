@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import pty
 import select
+import signal
 import struct
 import termios
 import fcntl
@@ -41,6 +42,26 @@ def _read_until(fd, needle: bytes, timeout: float) -> bytes:
                 break
             buf += chunk
     return buf
+
+
+def _wait_pty_child(pid, fd, timeout: float = 30.0) -> tuple[int, bytes]:
+    """waitpid() while draining the pty: macOS pty buffers are small, so a child writing its final
+    output would otherwise block forever. SIGKILLs the child if it outlives ``timeout``."""
+    buf = b""
+    deadline = time.monotonic() + timeout
+    while True:
+        done, status = os.waitpid(pid, os.WNOHANG)
+        if done:
+            return status, buf
+        if time.monotonic() > deadline:
+            os.kill(pid, signal.SIGKILL)
+            deadline = float("inf")
+        r, _, _ = select.select([fd], [], [], 0.1)
+        if r:
+            try:
+                buf += os.read(fd, 4096)
+            except OSError:
+                pass
 
 
 def test_pty_colors_winsize_and_ctrl_c(aw):

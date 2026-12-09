@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import datetime
 
 from conftest import MOCK_MCP, PY, mcp_messages
@@ -33,8 +34,12 @@ def test_audit_mode_logs_every_shell_and_mcp_call(aw):
     sid = aw.last_session()
     shell = aw.events(sid, action_type="shell")
     targets = [e["target"] for e in shell]
-    # Every marker command was intercepted (nested and script-internal shells included).
-    for m in MARKERS[:4] + MARKERS[5:]:
+    # Every marker command was intercepted (nested and script-internal shells included). On macOS an
+    # absolute /bin/sh cannot be redirected to the shim (no bind mounts under Seatbelt): known gap.
+    expected = MARKERS[:4] + MARKERS[5:]
+    if sys.platform == "darwin":
+        expected.remove(MARKERS[1])
+    for m in expected:
         assert any(m in t for t in targets), (m, targets)
     # The script file itself is one shell invocation; its body is captured in the audit payload.
     script_ev = [e for e in shell if e["target"].startswith("<script ")]
