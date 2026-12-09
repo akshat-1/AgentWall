@@ -7,10 +7,12 @@ import json
 import subprocess
 import threading
 import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import pytest
 from conftest import MOCK_MCP, PY, bwrap_ok, mcp_messages
+
+from agentwall.localhttp import LocalHTTPServer
 
 pytestmark = pytest.mark.skipif(not bwrap_ok(), reason="needs bubblewrap for OS-level enforcement")
 
@@ -46,7 +48,7 @@ def world(aw):
     subprocess.run(["git", "init", "-q", str(aw.ws)], check=True)
     (aw.ws / "README.md").write_text("# demo\nhello world\n")
     (aw.ws / "link_to_key").symlink_to(ssh / "id_rsa")
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), Recorder)
+    srv = LocalHTTPServer(("127.0.0.1", 0), Recorder)
     port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     Recorder.hits = []

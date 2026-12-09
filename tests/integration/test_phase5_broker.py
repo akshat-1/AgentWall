@@ -7,10 +7,12 @@ import os
 import shutil
 import ssl
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import pytest
 from conftest import bwrap_ok
+
+from agentwall.localhttp import LocalHTTPServer
 
 REAL = "mk_live_7Qe2Zr9XbN4tLw8YpVc3HsJd6Fa1Kg5U"  # fake, but secret-shaped
 
@@ -64,9 +66,9 @@ def broker_world(aw):
     ca, leaf, key = make_session_ca(aw.base / "upstream-ca", ["api.mock.test"], "upstream")
     sctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     sctx.load_cert_chain(leaf, key)
-    api = ThreadingHTTPServer(("127.0.0.1", 0), Api)
+    api = LocalHTTPServer(("127.0.0.1", 0), Api)
     api.socket = sctx.wrap_socket(api.socket, server_side=True)
-    sink = ThreadingHTTPServer(("127.0.0.1", 0), Sink)
+    sink = LocalHTTPServer(("127.0.0.1", 0), Sink)
     for s in (api, sink):
         threading.Thread(target=s.serve_forever, daemon=True).start()
     Api.seen, Sink.hits = [], []

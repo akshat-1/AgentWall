@@ -19,12 +19,13 @@ import re
 import secrets
 import threading
 from http.cookies import SimpleCookie
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from importlib import resources
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from agentwall.audit.store import AuditStore
+from agentwall.localhttp import LocalHTTPServer
 from agentwall.dashboard import data
 
 STATIC = {"app.js": "text/javascript; charset=utf-8", "style.css": "text/css; charset=utf-8"}
@@ -52,7 +53,7 @@ class Dashboard:
         self.token = secrets.token_urlsafe(32)
         self.csrf = hmac.new(self.token.encode(), b"csrf", hashlib.sha256).hexdigest()
         self.db_path = db_path
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", port), _handler(self))
+        self.httpd = LocalHTTPServer(("127.0.0.1", port), _handler(self))
         self.httpd.daemon_threads = True
         self.port = self.httpd.server_address[1]
         self.cookie = f"agentwall_dash_{self.port}"

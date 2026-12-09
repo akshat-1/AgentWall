@@ -7,10 +7,12 @@ import json
 import os
 import pty
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import pytest
 from conftest import MOCK_AGENT, PY, mcp_messages
+
+from agentwall.localhttp import LocalHTTPServer
 from test_tty import _read_until, _wait_pty_child
 
 
@@ -68,7 +70,7 @@ class _Ok(BaseHTTPRequestHandler):
 
 
 def test_single_prompt_then_session_scope(aw):
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Ok)
+    srv = LocalHTTPServer(("127.0.0.1", 0), _Ok)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     _Ok.hits = 0
     env = dict(aw.env, AGENTWALL_UNSAFE_TEST_RESOLVE=f"unlisted.test=127.0.0.1:{srv.server_address[1]}")

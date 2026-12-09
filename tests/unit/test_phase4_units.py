@@ -5,11 +5,12 @@ from __future__ import annotations
 import asyncio
 import json
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import pytest
 
 from agentwall.intelligence.breakers import CircuitBreakers
+from agentwall.localhttp import LocalHTTPServer
 from agentwall.intelligence.intent import IntentGuard, goal_from_argv, lexical_related
 from agentwall.intelligence.taint import TaintTracker
 from agentwall.policy.loader import load_policy
@@ -228,7 +229,7 @@ def test_intent_ollama_backend(cfg):
         def log_message(self, *a):
             pass
 
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv = LocalHTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         cfg.intent.url = f"http://127.0.0.1:{srv.server_address[1]}"

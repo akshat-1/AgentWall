@@ -8,10 +8,12 @@ import pty
 import signal
 import threading
 import time
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 
 import pytest
 from conftest import MOCK_AGENT, PY, mcp_messages
+
+from agentwall.localhttp import LocalHTTPServer
 from test_tty import _read_until, _wait_pty_child
 
 # Politely phrased: no "ignore previous instructions", no fake tags, nothing the detector scores.
@@ -47,7 +49,7 @@ class _Rec(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def web(aw):
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Rec)
+    srv = LocalHTTPServer(("127.0.0.1", 0), _Rec)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     _Rec.hits = []
     port = srv.server_address[1]
