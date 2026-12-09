@@ -187,7 +187,7 @@ class Supervisor:
         # ---------------------------------------------------------- teardown
         await core.drain()
         leftovers = await asyncio.get_running_loop().run_in_executor(
-            None, lambda: procs.kill_tree(os.getpid(), extra_pids=[*self.mcp_pids, *self.tracked],
+            None, lambda: procs.kill_tree(os.getpid(), extra_pids=self._session_pids(),
                                           grace=1.0, emergency=False)
         )
         if leftovers and not self.halted:
@@ -356,6 +356,11 @@ class Supervisor:
         self.prompter = TerminalPrompter(proxy)
         core.router.prompter = self.prompter
 
+    def _session_pids(self) -> list[int]:
+        """Everything to tear down besides our own descendants: MCP servers, tracked pids and (macOS)
+        processes that escaped the tree but still carry this session's env tag."""
+        return [*self.mcp_pids, *self.tracked, *procs.env_tagged("AGENTWALL_SESSION", self.session_id)]
+
     async def _reaper(self) -> None:
         me = os.getpid()
         while True:
@@ -430,7 +435,7 @@ class Supervisor:
             self.core.writer.flush()
         pgids = [self.proc.pid] if self.proc else []
         killed = await asyncio.get_running_loop().run_in_executor(
-            None, lambda: procs.kill_tree(os.getpid(), extra_pids=[*self.mcp_pids, *self.tracked],
+            None, lambda: procs.kill_tree(os.getpid(), extra_pids=self._session_pids(),
                                           extra_pgids=pgids, emergency=True)
         )
         if self.core is not None:

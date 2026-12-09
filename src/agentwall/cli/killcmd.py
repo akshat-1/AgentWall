@@ -33,7 +33,7 @@ def _kill_one(s: dict) -> bool:
         click.echo(f"session {sid}: supervisor did not exit in time; forcing", err=True)
     # Supervisor gone or stuck: signal recorded process groups/pids directly.
     pgids = [p for p in [s.get("agent_pgid")] if p]
-    pids = [*(s.get("mcp_pids") or []), *([sup] if sup else [])]
+    pids = [*(s.get("mcp_pids") or []), *([sup] if sup else []), *procs.env_tagged("AGENTWALL_SESSION", sid)]
     killed = procs.kill_tree(sup or 0, extra_pids=pids, extra_pgids=pgids, emergency=True)
     try:
         store = AuditStore()

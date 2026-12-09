@@ -138,6 +138,31 @@ def descendants(root: int, table: dict[int, tuple[int, str]] | None = None) -> l
     return out
 
 
+def env_tagged(name: str, value: str) -> list[int]:
+    """Live processes (same user) whose environment has ``name=value`` (macOS only, via ``ps -E``).
+
+    Without a child subreaper, a setsid + double-forked daemon is reparented to launchd and falls out
+    of the descendant tree before any poll sees it; the session tag in its inherited env still finds it.
+    Linux returns [] (the subreaper / pid namespace already keeps every descendant in the tree).
+    """
+    if not IS_MAC or not value:
+        return []
+    try:
+        out = subprocess.run(["ps", "-E", "-axww", "-o", "pid=,stat=,command="], capture_output=True,
+                             text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    needle, me = f" {name}={value}", os.getpid()
+    found = []
+    for line in out.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) == 3 and parts[0].isdigit() and not parts[1].startswith("Z"):
+            pid = int(parts[0])
+            if pid != me and (parts[2].endswith(needle) or needle + " " in parts[2]):
+                found.append(pid)
+    return found
+
+
 def zombie_children(root: int) -> list[int]:
     table = proc_table()
     return [pid for pid, (ppid, state) in table.items() if ppid == root and state == "Z"]

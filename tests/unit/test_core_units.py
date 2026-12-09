@@ -148,3 +148,21 @@ def test_codex_and_gemini_adapters(tmp_path, monkeypatch):
     sys_settings = json.loads(open(gem.env["GEMINI_CLI_SYSTEM_SETTINGS_PATH"]).read())
     assert "wrap" in sys_settings["mcpServers"]["g"]["args"]
     assert detect_adapter(["my-agent"]).name == "generic"
+
+
+def test_env_tagged_parses_macos_ps(monkeypatch):
+    import subprocess as sp
+
+    from agentwall.wrappers import procs as P
+
+    out = ("  101 S    /usr/bin/python3 -c x PATH=/bin AGENTWALL_SESSION=abc HOME=/h\n"
+           "  102 Ss   sleep 300 AGENTWALL_SESSION=abc\n"
+           "  103 Z    <defunct>\n"
+           "  104 S    sleep 1 AGENTWALL_SESSION=abcd HOME=/h\n"           # different session (prefix)
+           "  105 S    echo AGENTWALL_SESSION=abc-not HOME=/h\n")
+    monkeypatch.setattr(P, "IS_MAC", True)
+    monkeypatch.setattr(P.subprocess, "run", lambda *a, **k: sp.CompletedProcess(a, 0, stdout=out))
+    assert P.env_tagged("AGENTWALL_SESSION", "abc") == [101, 102]
+    assert P.env_tagged("AGENTWALL_SESSION", "") == []
+    monkeypatch.setattr(P, "IS_MAC", False)
+    assert P.env_tagged("AGENTWALL_SESSION", "abc") == []
