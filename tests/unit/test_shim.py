@@ -7,6 +7,7 @@ import os
 import shutil
 import socket
 import subprocess
+import tempfile
 
 import threading
 
@@ -78,9 +79,18 @@ class FakeSupervisor:
             conn.sendall(kv_line(resp))
 
 
+@pytest.fixture(autouse=True)
+def _short_sock_dir():
+    # AF_UNIX paths are capped at ~104 bytes; macOS's per-user TMPDIR (pytest's tmp_path) is too long.
+    global SOCK_DIR
+    SOCK_DIR = tempfile.mkdtemp(prefix="aw-", dir="/tmp")
+    yield
+    shutil.rmtree(SOCK_DIR, ignore_errors=True)
+
+
 def _install(tmp_path, kind, monkeypatch, allow=True, unset=()):
     monkeypatch.setenv("AGENTWALL_SHIM", kind)
-    sock = str(tmp_path / "ctl.sock")
+    sock = os.path.join(SOCK_DIR, "ctl.sock")
     sup = FakeSupervisor(sock, allow, unset)
     real = {"sh": shutil.which("sh"), "bash": shutil.which("bash")}
     launcher = write_shim(tmp_path / "bin", sock, "sid", "closed", real, 5.0, ["sh", "bash"])

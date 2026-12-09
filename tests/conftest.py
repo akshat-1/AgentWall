@@ -122,3 +122,31 @@ def mcp_messages(calls: list[tuple[str, dict]], start_id: int = 1) -> list[dict]
         msgs.append({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": name, "arguments": args}})
         i += 1
     return msgs
+
+
+# AgentWall's runtime (unix control sockets, PTYs, OS sandboxes, POSIX perms/paths) supports Linux and
+# macOS only; on Windows just the portable parts (policy loading, packs, ci-check, receipts) are tested.
+POSIX_ONLY = (
+    "tests/integration/",
+    "tests/unit/test_shim.py",
+    "tests/unit/test_sandbox.py",
+    "tests/unit/test_tamper.py",
+    "tests/unit/test_guards.py::test_fs_",
+    "tests/unit/test_adapters_extra.py::test_claude_trusted_hook_commands",
+    "tests/unit/test_broker_units.py::test_file_backend_roundtrip_and_tamper",
+    "tests/unit/test_broker_units.py::test_secret_tool_backend_with_fake_cli",
+    "tests/unit/test_core_units.py::test_audit_store_roundtrip_and_filters",
+    "tests/unit/test_core_units.py::test_descendants_and_kill_tree",
+    "tests/unit/test_core_units.py::test_kill_tree_refuses_pid_0_and_1",
+    "tests/unit/test_policy_packs.py::test_snippets",
+    "tests/unit/test_receipts.py::test_trust_and_key_handling",
+)
+
+
+def pytest_collection_modifyitems(config, items):
+    if os.name != "nt":
+        return
+    skip = pytest.mark.skip(reason="POSIX-only (AgentWall runtime supports Linux/macOS)")
+    for item in items:
+        if item.nodeid.replace("\\", "/").startswith(POSIX_ONLY):
+            item.add_marker(skip)

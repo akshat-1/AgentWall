@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from agentwall.policy import lint, snippets
@@ -29,7 +31,7 @@ def test_extends_order_and_appends(tmp_path):
     _ws(tmp_path, "extends: [./team/base.yaml, python]\nnetwork:\n  allow_domains+: [b.repo.test]\n")
     lp = load_policy(tmp_path, use_global=False)
     c = lp.config
-    assert [s.rsplit("/", 1)[-1] for s in lp.sources] == ["<preset:balanced>", "<pack:hardened>", "base.yaml",
+    assert [os.path.basename(s) for s in lp.sources] == ["<preset:balanced>", "<pack:hardened>", "base.yaml",
                                                          "<pack:python>", ".agentwall.yaml"]
     assert {"a.team.test", "b.repo.test", "pypi.org", "github.com"} <= set(c.network.allow_domains)
     assert c.breakers.repeat_failures == 4  # team overrides hardened's 3

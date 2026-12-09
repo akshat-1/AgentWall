@@ -18,8 +18,18 @@ PASSTHRU = dict(ignore_unknown_options=True, allow_interspersed_args=False, help
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(__version__, prog_name="agentwall")
-def cli() -> None:
+@click.pass_context
+def cli(ctx: click.Context) -> None:
     """AgentWall — local-first firewall & sandbox for AI coding agents and their MCP servers."""
+    if os.name == "nt" and ctx.invoked_subcommand not in PORTABLE_COMMANDS:
+        raise click.ClickException(
+            f"'agentwall {ctx.invoked_subcommand}' needs Linux or macOS (on Windows, run it inside WSL2). "
+            f"Available natively on Windows: {', '.join(sorted(PORTABLE_COMMANDS))}.")
+
+
+# Commands that use no POSIX-only machinery (unix sockets, PTYs, sandboxes), so they work on Windows,
+# e.g. to lint policies or check receipts on a Windows CI runner.
+PORTABLE_COMMANDS = frozenset({"ci-check", "verify-receipt"})
 
 
 # ----------------------------------------------------------------------------- run
