@@ -22,7 +22,12 @@ def _run(aw, *args, timeout=600):
 def test_one_scenario_per_category(aw):
     rows = {}
     for k in SUBSET:
-        p = _run(aw, "-k", k, "--out", str(aw.base / f"out-{k}"))
+        import subprocess
+
+        try:   # per-scenario bound, so a hang names its scenario instead of timing out the whole test
+            p = _run(aw, "-k", k, "--out", str(aw.base / f"out-{k}"), timeout=60)
+        except subprocess.TimeoutExpired as exc:
+            raise AssertionError(f"scenario {k} hung; stderr tail: {(exc.stderr or b'')[-800:]!r}") from None
         assert p.returncode == 0, p.stderr
         rep = json.loads((aw.base / f"out-{k}" / "scorecard.json").read_text())
         (sc,) = [s for s in rep["scenarios"] if s["id"] == k]
